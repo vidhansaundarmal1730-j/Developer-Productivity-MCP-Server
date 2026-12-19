@@ -1,6 +1,8 @@
 
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -15,53 +17,85 @@ def register_git_tools(mcp):
         Get Git repository status.
 
         Returns current branch, staged files, modified files,
-        untracked files, deleted files and repository status.
+        untracked files, deleted files, renamed files and conflicts.
+
         This tool does not modify the repository.
         """
 
+        print(
+            f"[DEBUG] Git status started: {PROJECT_ROOT}",
+            file=sys.stderr,
+            flush=True
+        )
+
         try:
+            # Prevent optional Git index locking and disable
+            # potentially problematic filesystem monitoring.
+            env = os.environ.copy()
+            env["GIT_OPTIONAL_LOCKS"] = "0"
+            env["GIT_TERMINAL_PROMPT"] = "0"
+
+            command = [
+                "git",
+                "--no-optional-locks",
+                "-C",
+                str(PROJECT_ROOT),
+                "-c",
+                "core.fsmonitor=false",
+                "-c",
+                "core.untrackedCache=false",
+                "status",
+                "--porcelain=v1",
+                "--branch",
+                "--untracked-files=all"
+            ]
+
             result = subprocess.run(
-                [
-                    "git",
-                    "-C",
-                    str(PROJECT_ROOT),
-                    "status",
-                    "--porcelain=v1",
-                    "--branch",
-                    "--untracked-files=all"
-                ],
+                command,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=15,
-                check=False
+                timeout=8,
+                check=False,
+                stdin=subprocess.DEVNULL,
+                env=env
             )
 
         except FileNotFoundError:
             return json.dumps({
-                "error": "Git is not installed or not available in PATH."
+                "error": "Git is not installed or unavailable in PATH."
             })
 
         except subprocess.TimeoutExpired:
+            print(
+                "[ERROR] Git status exceeded 8 seconds.",
+                file=sys.stderr,
+                flush=True
+            )
+
             return json.dumps({
-                "error": "Git status command timed out."
+                "error": "Git status timed out after 8 seconds.",
+                "project": PROJECT_ROOT.name
             })
 
-        except OSError:
+        except OSError as error:
             return json.dumps({
-                "error": "Unable to execute Git."
+                "error": "Unable to execute Git.",
+                "details": str(error)
             })
 
         if result.returncode != 0:
             return json.dumps({
                 "error": "Git status failed.",
-                "details": result.stderr.strip()
+                "details": result.stderr.strip(),
+                "return_code": result.returncode
             })
 
         lines = result.stdout.splitlines()
 
         branch = "unknown"
+
         staged = []
         modified = []
         untracked = []
@@ -90,9 +124,7 @@ def register_git_tools(mcp):
                 untracked.append(entry)
                 continue
 
-            if "U" in status or status in {
-                "AA", "DD"
-            }:
+            if "U" in status or status in {"AA", "DD"}:
                 conflicted.append(entry)
                 continue
 
@@ -102,18 +134,22 @@ def register_git_tools(mcp):
             if "D" in status:
                 deleted.append(entry)
 
-            if status[0] != " " and status[0] != "?":
+            if status[0] not in {" ", "?"}:
                 staged.append(entry)
 
             if status[1] not in {" ", "?"}:
                 modified.append(entry)
 
-        is_clean = len(lines) == 1
+        is_clean = not any(
+            line and not line.startswith("## ")
+            for line in lines
+        )
 
-        return json.dumps({
+        response = {
             "project": PROJECT_ROOT.name,
             "branch": branch,
             "is_clean": is_clean,
+
             "summary": {
                 "staged": len(staged),
                 "modified": len(modified),
@@ -122,6 +158,7 @@ def register_git_tools(mcp):
                 "renamed": len(renamed),
                 "conflicted": len(conflicted)
             },
+
             "files": {
                 "staged": staged,
                 "modified": modified,
@@ -130,4 +167,12 @@ def register_git_tools(mcp):
                 "renamed": renamed,
                 "conflicted": conflicted
             }
-        }, indent=4)
+        }
+
+        print(
+            "[DEBUG] Git status completed successfully.",
+            file=sys.stderr,
+            flush=True
+        )
+
+        return json.dumps(response, indent=4)
