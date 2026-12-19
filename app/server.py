@@ -19,6 +19,7 @@ from app.tools.code_search import register_code_search_tool
 from app.tools.git_tools import register_git_tools
 from app.tools.test_runner import register_test_runner_tool
 from app.resources.project_info import register_project_info_resource
+from app.prompts.developer_prompts import register_developer_prompts
 
 # Initialize MCP server
 mcp = FastMCP(
@@ -34,6 +35,7 @@ register_code_search_tool(mcp)
 register_git_tools(mcp)
 register_test_runner_tool(mcp)
 register_project_info_resource(mcp)
+register_developer_prompts(mcp)
 
 # -------------------------------
 # Existing MCP Tools
