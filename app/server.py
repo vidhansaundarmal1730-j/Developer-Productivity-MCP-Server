@@ -17,7 +17,7 @@ from app.tools.file_search import register_file_search_tool
 from app.tools.file_reader import register_file_reader_tool
 from app.tools.code_search import register_code_search_tool
 from app.tools.git_tools import register_git_tools
-
+from app.tools.test_runner import register_test_runner_tool
 
 # Initialize MCP server
 mcp = FastMCP(
@@ -31,7 +31,7 @@ register_file_search_tool(mcp)
 register_file_reader_tool(mcp)
 register_code_search_tool(mcp)
 register_git_tools(mcp)
-
+register_test_runner_tool(mcp)
 
 # -------------------------------
 # Existing MCP Tools
