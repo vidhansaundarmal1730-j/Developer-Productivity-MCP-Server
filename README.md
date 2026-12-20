@@ -1,4 +1,4 @@
-# Developer Productivity MCP Server
+﻿# Developer Productivity MCP Server
 
 A Python-based Model Context Protocol (MCP) server that provides developer productivity tools for project exploration, file operations, code searching, Git status checking, and automated test execution.
 
@@ -101,6 +101,37 @@ The server currently provides eight tools.
 
 ### 1. Clone the repository
 
-```bash
 git clone https://github.com/vidhansaundarmal1730-j/Developer-Productivity-MCP-Server.git
 cd Developer-Productivity-MCP-Server
+
+### 2. Create virtual environment
+
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+
+### 3. Install dependencies
+
+pip install "mcp==1.30.0" pytest
+
+### 4. Run MCP Inspector
+
+mcp dev --with "mcp==1.30.0" app/server.py
+
+## Automated Testing
+
+Run all tests using:
+python -m pytest tests -v
+
+### Latest Test Results
+
+| Metric | Result |
+|---|---:|
+| Total tests | 75 |
+| Passed | 75 |
+| Failed | 0 |
+
+## Continuous Integration
+
+GitHub Actions automatically runs the test suite on pushes and pull requests to main.
+
+Workflow configuration: .github/workflows/tests.yml
