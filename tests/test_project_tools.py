@@ -125,3 +125,14 @@ def test_list_project_files_specific_directory(list_files_tool):
     assert result["files"] == [
         str(Path("app") / "server.py")
     ]
+
+
+def test_list_project_files_empty_directory(list_files_tool):
+    """Verify that an empty directory returns an empty file list."""
+
+    tool, _ = list_files_tool
+
+    result = json.loads(tool())
+
+    assert result["total_files"] == 0
+    assert result["files"] == []
