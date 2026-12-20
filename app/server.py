@@ -56,7 +56,6 @@ def calculate_sum(a: float, b: float) -> float:
 # -------------------------------
 # MCP Resources
 # -------------------------------
-
 @mcp.resource("developer://server-info")
 def get_server_info() -> str:
     """Return basic information about this MCP server."""
@@ -65,6 +64,7 @@ def get_server_info() -> str:
         "Version: 1.0.0\n"
         "Purpose: Provide useful developer tools through MCP."
     )
+
 
 
 # -------------------------------
